@@ -1,16 +1,29 @@
 # ONSTAGE LIVE
 
-내가 아이돌이 되어 진짜 카메라로 라이브 방송을 하는 체험 웹앱입니다.
-카메라 화면과 내가 한 말을 Claude가 보고 들어서, AI 팬들이 실시간으로 채팅합니다.
-DM(여러 팬의 메시지를 받고, 내 메시지는 구독자 전체에게 전달)과 피드(댓글과 좋아요가 시간에 따라 달림)도 있습니다.
+내가 아이돌이 되어 라이브 방송, DM, 피드로 AI 팬들과 소통하는 체험 웹앱입니다.
+사용자는 API 키 없이 바로 쓸 수 있고, Claude 키는 서버(Cloudflare Worker)에만 있습니다.
 
-## 사용법
-1. GitHub Pages 주소(https)로 접속합니다. 휴대폰 카메라는 https 주소에서만 켜집니다.
-2. 처음 한 번만 Claude API 키로 앱을 연결합니다. (platform.claude.com 에서 발급, 유료. 바꾸려면 프로필 화면의 「API 키 변경」)
-3. 데뷔 프로필에서 활동명, 활동 형태, 포지션, 컨셉, 앱 색상을 고릅니다. 프로필 화면의 「초기화」로 처음부터 다시 할 수 있습니다.
-4. 「라이브 시작하기」를 누르고 카메라와 마이크를 허용하면 방송이 시작됩니다. 말하거나 입력하면 팬들이 반응합니다.
+- 앱: https://junseojang458-source.github.io/onstage-live/
+- 서버 코드: `api/` (GitHub에 올리면 Actions가 Cloudflare에 자동 배포)
+
+## 무료 / 구독
+| | 무료 | 구독 코드 |
+|---|---|---|
+| AI 모델 | Claude Haiku 5.5 | Claude Opus 5.5 |
+| 라이브 | 무대 화면, 하루 10분 | 실시간 카메라, 시간 제한 없음 |
+| 팬 규모·화력 | 대형·뜨거움까지 | 월드스타·폭발까지 |
+| 분당 요청 | 20회 | 40회 |
+
+결제 기능이 생기기 전까지는 구독 코드(`PREMIUM_CODE`)를 아는 사람만 구독 기능을 씁니다.
+
+## 서버 설정 (처음 한 번)
+1. Cloudflare 가입 → 오른쪽 위 프로필 → API Tokens → Create Token → "Edit Cloudflare Workers" 템플릿으로 토큰 생성
+2. Cloudflare 대시보드 → Workers & Pages 화면에서 Account ID 복사
+3. platform.claude.com → API Keys에서 키 생성, Limits에서 월 사용 한도 설정
+4. 이 저장소 → Settings → Secrets and variables → Actions → New repository secret 으로 4개 등록
+   - `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ANTHROPIC_API_KEY`, `PREMIUM_CODE`(원하는 구독 코드)
+5. Actions → Deploy API → Run workflow
 
 ## 개인정보
-- API 키와 설정은 이 기기의 브라우저에만 저장됩니다.
-- 영상은 저장되지 않으며, 몇 초마다 한 장면만 Anthropic API로 전송됩니다.
-- 키가 브라우저에 있으므로 혼자 쓰는 용도로만 사용하세요.
+- 영상은 저장되지 않으며, 구독 라이브 중 몇 초마다 한 장면만 서버를 거쳐 Anthropic API로 전송됩니다.
+- 프로필, 메시지, 글은 이 기기의 브라우저에만 저장됩니다.

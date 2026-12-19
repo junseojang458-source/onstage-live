@@ -185,14 +185,14 @@ legend small{font-weight:400;color:var(--mute)}
   </nav>
 </div>
 
-<dialog id="keyDlg">
-  <form class="dg" id="keyForm">
-    <h2>ONSTAGE 연결</h2>
-    <p>처음 한 번만 Claude API 키로 앱을 연결해요. 연결이 끝나면 이 화면은 다시 나오지 않아요.</p>
-    <label>Claude API 키<input id="fKey" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
-    <p style="font-size:13px">platform.claude.com 의 API Keys 메뉴에서 만들 수 있어요(유료). 키는 이 기기의 브라우저에만 저장되고 Anthropic 말고는 어디에도 보내지 않아요.</p>
-    <p class="err" id="keyErr" role="alert"></p>
-    <button class="go">연결하기</button>
+<dialog id="codeDlg">
+  <form class="dg" id="codeForm">
+    <h2>구독 코드</h2>
+    <p>구독 코드를 넣으면 📷 실시간 카메라 라이브, 더 자연스러운 AI 팬, 월드스타·폭발 모드가 열려요.</p>
+    <label>구독 코드<input id="fCode" autocomplete="off" placeholder="코드 입력"></label>
+    <p class="err" id="codeErr" role="alert"></p>
+    <button class="go">확인</button>
+    <button class="ghost" type="button" id="codeClose">닫기</button>
   </form>
 </dialog>
 
@@ -229,7 +229,7 @@ legend small{font-weight:400;color:var(--mute)}
     <p class="err" id="setupErr" role="alert"></p>
     <fieldset><legend>앱 색상</legend><div class="chips" id="cAccent"></div></fieldset>
     <button class="go" type="submit">데뷔하기</button>
-    <button class="ghost" type="button" id="keyBtn">API 키 변경</button>
+    <button class="ghost" type="button" id="keyBtn">구독 코드</button>
     <button class="ghost" type="button" id="fanBtn2">팬 수·화력 설정</button>
     <button class="ghost" type="button" id="resetBtn" hidden>초기화</button>
   </form>
@@ -246,7 +246,6 @@ legend small{font-weight:400;color:var(--mute)}
 </dialog>
 
 <script type="module">
-import Anthropic from "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.16.0/+esm";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -262,31 +261,29 @@ const KEY = 'onstage-v1';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
 /* ---------- AI ---------- */
-let sample = null, aiPause = 0, client = null;
-const MODEL = 'claude-opus-5-5', KEYSTORE = 'onstage-key';
-const ITEMS = { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { nick: { type: 'string' }, text: { type: 'string' } }, required: ['nick', 'text'], additionalProperties: false } } }, required: ['items'], additionalProperties: false };
+let sample = null, aiPause = 0;
+// ONSTAGE server (Cloudflare Worker in api/): it holds the Claude key, so the app needs none.
+const API = 'https://onstage-api.REPLACE_ME.workers.dev';
+const CODESTORE = 'onstage-code';
+let premium = false, code = '';
+try { code = localStorage.getItem(CODESTORE) || ''; } catch {}
 const b64 = blob => new Promise(res => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1]); f.readAsDataURL(blob); });
-async function callClaude(prompt, opts = {}) {
-  const content = [];
-  for (const b of opts.images || []) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await b64(b) } });
-  content.push({ type: 'text', text: prompt });
-  try {
-    const res = await client.messages.create({
-      model: MODEL, max_tokens: 4000,
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: ITEMS } },
-      messages: [{ role: 'user', content }]
-    });
-    if (res.stop_reason === 'refusal') return [];
-    const t = res.content.find(b => b.type === 'text');
-    return t ? JSON.parse(t.text).items : [];
-  } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw { code: 'bad_key' };
-    if (e instanceof Anthropic.RateLimitError) throw { code: 'rate_limited' };
-    throw e;
-  }
+async function post(path, body) {
+  const res = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw { code: data.error || 'http_' + res.status };
+  return data;
 }
-function connect(key) { client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true }); sample = { json: callClaude }; note(); }
-function askKey(msg) { $('keyErr').textContent = msg || ''; $('fKey').value = ''; if (!$('keyDlg').open) $('keyDlg').showModal(); }
+async function callClaude(prompt, opts = {}) {
+  const img = opts.images?.[0] && premium ? await b64(opts.images[0]) : undefined;
+  const data = await post('/chat', { prompt, image: img, code: code || undefined });
+  return data.items || [];
+}
+async function checkCode(c) {
+  try { return !!(await post('/check', { code: c })).premium; } catch { return false; }
+}
+const serverReady = !API.includes('REPLACE_ME');
+if (serverReady) sample = { json: callClaude };
 const who = () => {
   const p = S.profile;
   const base = `아이돌 "${p.name}", ${p.type || (p.group ? '그룹' : '솔로')}${p.group ? ` ${p.group}의 멤버` : ''}, 팬덤 이름 "${p.fandom || '팬'}", ${p.positions?.length ? '포지션: ' + p.positions.join(', ') + ', ' : ''}컨셉: ${p.concept || '자유'}`;
@@ -305,8 +302,8 @@ const HEATS = [
   { id: 'hot', name: '뜨거움', gap: [350, 900], hp: 0.85, batch: 14, f: 1.8, dm: [5000, 11000], tone: '흥분한 말투. ㅠㅠㅠ ㅋㅋㅋㅋ 느낌표 많이, 감탄과 고백이 쏟아진다.', info: '채팅이 빠르게 쏟아지고 하트가 많아요' },
   { id: 'boom', name: '폭발', gap: [150, 450], hp: 1, batch: 18, f: 3, dm: [2500, 6000], tone: '난리 난 분위기. 비명(아아악, 미쳤다, 숨 막혀), 이모지 폭탄, 짧은 말 연타, 영어 대문자(OMG, I LOVE YOU)도 섞는다.', info: '채팅이 폭주하고 화면이 하트로 가득 차요' }
 ];
-const SC = () => SCALES.find(x => x.id === S.fans?.scale) || SCALES[1];
-const HT = () => HEATS.find(x => x.id === S.fans?.heat) || HEATS[1];
+const SC = () => { const x = SCALES.find(x => x.id === S.fans?.scale) || SCALES[1]; return !premium && x.id === 'star' ? SCALES[2] : x; };
+const HT = () => { const x = HEATS.find(x => x.id === S.fans?.heat) || HEATS[1]; return !premium && x.id === 'boom' ? HEATS[2] : x; };
 const style = () => STYLE + ' 지금 팬 분위기: ' + HT().tone;
 const STYLE = '실제 한국 K-pop 팬들처럼 쓴다: 짧고 구어체, ㅋㅋ ㅠㅠ ㅎㅎ, 줄임말, 이모지 가끔, 맞춤법 살짝 틀려도 됨. 팬마다 성격이 다르다(오래된 팬, 막 입덕한 팬, 장난꾸러기, 걱정 많은 팬, 가끔 해외 팬은 영어나 일본어). 닉네임은 팬들이 실제로 쓸 법한 것(예: 하린이밥은먹었니, lumi_forever, 새벽세시덕질). 아이돌을 존중하고 따뜻하게, 선 넘는 말은 하지 않는다. 같은 문장을 반복하지 않는다.';
 async function ask(prompt, fallback, extra) {
@@ -316,12 +313,13 @@ async function ask(prompt, fallback, extra) {
     if (Array.isArray(v) && v.length) return v;
     return fallback();
   } catch (e) {
-    if (e?.code === 'bad_key') { sample = null; client = null; try { localStorage.removeItem(KEYSTORE); } catch {} note(); askKey('연결이 끊겼어요. API 키를 다시 확인해 주세요.'); }
-    else if (e?.code === 'rate_limited') aiPause = Date.now() + 30000;
+    if (e?.code === 'rate_limited') aiPause = Date.now() + 30000;
+    else if (e?.code === 'premium_required') { premium = false; renderPlan(); }
+    else aiPause = Date.now() + 5000;
     return fallback();
   }
 }
-function note() { $('aiNote').textContent = sample ? 'AI 팬들이 실시간으로 반응해요' : 'Claude에 연결되지 않아 기본 팬 반응으로 동작해요'; }
+function note() { $('aiNote').textContent = !sample ? '서버 연결 준비 중이라 기본 팬 반응으로 동작해요' : premium ? '구독 중 · AI 팬들이 실시간으로 반응해요' : '무료 이용 중 · AI 팬들이 실시간으로 반응해요'; }
 
 /* fallback lines */
 const NICKS = ['새벽세시덕질','오늘도입덕','최애는너야','밥은먹었니','덕질은인생','fan_from_LA','心の支え','매일출근도장','첫콘의기억','별빛수집가','퇴근하고왔어','나만알고싶은'];
@@ -341,6 +339,7 @@ const syncType = () => { $('groupRow').hidden = isSolo(); };
 function openFans() {
   chips('cScale', 'scale', SCALES.map(x => x.name), 'radio', [SC().name]);
   chips('cHeat', 'heat', HEATS.map(x => x.name), 'radio', [HT().name]);
+  if (!premium) for (const id of ['scale3', 'heat3']) { const i = $(id); i.disabled = true; i.nextElementSibling.textContent += ' 🔒'; }
   $('scaleInfo').textContent = SC().info; $('heatInfo').textContent = HT().info;
   $('fanDlg').showModal();
 }
@@ -352,6 +351,7 @@ $('fanDlg').addEventListener('change', () => {
   if (old.id !== sc.id) { S.dm.subs = Math.round(sc.subs * (0.8 + Math.random() * 0.4)); renderDm(); if (live) { viewers = Math.round(sc.min * (0.8 + Math.random() * 0.4)); $('lvViewers').textContent = '👁 ' + viewers.toLocaleString(); } }
   $('scaleInfo').textContent = sc.info; $('heatInfo').textContent = ht.info; save();
 });
+$('fanDlg').addEventListener('click', e => { if (!premium && e.target.closest('label')?.querySelector('input:disabled')) $('heatInfo').textContent = '🔒 월드스타·폭발은 구독 전용이에요.'; });
 $('fanClose').addEventListener('click', () => $('fanDlg').close());
 $('fanBtn').addEventListener('click', openFans);
 $('fanBtn2').addEventListener('click', () => { $('setup').close(); openFans(); });
@@ -454,14 +454,25 @@ async function pump() {
 async function startLive() {
   if (!S.profile) return openSetup();
   if (live) return;
+  if (!premium && usedSecs() >= FREE_LIVE_SECS) { $('camErr').textContent = '오늘 무료 라이브 10분을 다 썼어요. 내일 다시 방송하거나 구독 코드를 넣어주세요.'; return; }
   $('goBtn').disabled = true; await camOn(); $('goBtn').disabled = false;
   micStart();
   live = true; startAt = Date.now(); viewers = Math.round(SC().min * (0.6 + Math.random() * 0.6)); hearts = 0; queue = []; said = []; history = []; $('chat').textContent = '';
   $('offBox').hidden = true; $('endBtn').hidden = false; $('lvBadge').textContent = 'LIVE'; $('lvBadge').classList.add('live');
   loops.push(setInterval(() => { viewers = Math.min(SC().max, Math.max(Math.round(SC().min * 0.5), Math.round(viewers * (1 + (0.01 + Math.random() * 0.04) * HT().f) + (Math.random() - 0.35) * SC().min * 0.05))); $('lvViewers').textContent = '👁 ' + viewers.toLocaleString(); }, 2500));
+  loops.push(setInterval(() => {
+    if (premium) return; addSecs(5);
+    const left = FREE_LIVE_SECS - usedSecs();
+    if (left <= 60 && left > 55) chatLine('ONSTAGE', '무료 라이브가 1분 남았어요', false);
+    if (left <= 0) { endLive(); $('camErr').textContent = '오늘 무료 라이브 10분을 다 썼어요. 내일 다시 만나요!'; }
+  }, 5000));
   loops.push(setInterval(() => { if (Math.random() < HT().hp) heart(); if (HT().f > 2) heart(); }, 700));
   refill(); pump();
 }
+const FREE_LIVE_SECS = 600, USAGESTORE = 'onstage-usage';
+const today = () => new Date().toLocaleDateString('sv');
+function usedSecs() { try { const u = JSON.parse(localStorage.getItem(USAGESTORE) || '{}'); return u.date === today() ? u.secs : 0; } catch { return 0; } }
+function addSecs(n) { try { localStorage.setItem(USAGESTORE, JSON.stringify({ date: today(), secs: usedSecs() + n })); } catch {} }
 function endLive() {
   live = false; loops.forEach(clearInterval); loops = []; camOff(); micStop();
   $('offBox').hidden = false; $('endBtn').hidden = true; $('lvBadge').textContent = `방송 종료 · 최고 ${viewers.toLocaleString()}명`; $('lvBadge').classList.remove('live');
@@ -479,6 +490,7 @@ $('stage').addEventListener('click', e => { if (live && !e.target.closest('butto
 let frame = null, imgOk = false, seeNew = false, refills = 0, camStream = null, camVid = null;
 async function camOn() {
   $('camErr').textContent = '';
+  if (!premium) { $('camErr').textContent = '📷 실시간 카메라 라이브는 구독 전용이에요. 지금은 무대 화면으로 방송해요. 프로필 화면의 「구독 코드」에서 코드를 넣으면 카메라가 켜져요.'; return; }
   if (!navigator.mediaDevices?.getUserMedia) { $('camErr').textContent = '이 브라우저는 카메라를 지원하지 않아요. https 주소에서 최신 Chrome이나 Safari로 열어주세요.'; return; }
   try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false }); }
   catch (e) { $('camErr').textContent = '카메라를 켤 수 없어요. 주소창 옆에서 카메라 권한을 허용해 주세요. (' + e.name + ')'; return; }
@@ -682,17 +694,19 @@ function start(d) {
 }
 window.claude?.hot?.snapshot?.(() => S);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-$('keyForm').addEventListener('submit', e => {
-  e.preventDefault(); const k = $('fKey').value.trim();
-  if (!k.startsWith('sk-ant-')) { $('keyErr').textContent = 'sk-ant- 로 시작하는 키를 넣어주세요.'; return; }
-  try { localStorage.setItem(KEYSTORE, k); } catch {}
-  connect(k); $('keyDlg').close(); if (!S.profile) openSetup();
+function renderPlan() { note(); $('keyBtn').textContent = premium ? '구독 중 ✓' : '구독 코드'; }
+$('keyBtn').addEventListener('click', () => { $('setup').close(); $('fCode').value = code; $('codeErr').textContent = ''; $('codeDlg').showModal(); });
+$('codeClose').addEventListener('click', () => $('codeDlg').close());
+$('codeForm').addEventListener('submit', async e => {
+  e.preventDefault(); const c = $('fCode').value.trim();
+  if (!c) { code = ''; premium = false; try { localStorage.removeItem(CODESTORE); } catch {} renderPlan(); $('codeDlg').close(); return; }
+  $('codeErr').textContent = '확인 중…';
+  if (!serverReady || !(await checkCode(c))) { $('codeErr').textContent = '코드가 맞지 않아요.'; return; }
+  code = c; premium = true; try { localStorage.setItem(CODESTORE, c); } catch {}
+  renderPlan(); $('codeDlg').close();
 });
-$('keyBtn').addEventListener('click', () => { $('setup').close(); askKey('새 키를 넣으면 바뀌어요.'); });
-{
-  let k = null; try { k = localStorage.getItem(KEYSTORE); } catch {}
-  if (k) connect(k); else { if ($('setup').open) $('setup').close(); askKey(); }
-}
+if (serverReady && code) checkCode(code).then(ok => { premium = ok; renderPlan(); });
+renderPlan();
 }
 </script>
 </body>

@@ -1,0 +1,20 @@
+# ONSTAGE API: keeps the Anthropic key on the server so the app needs none.
+name = "onstage-api"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Only pages served from these origins may call the API (comma separated).
+ALLOWED_ORIGINS = "https://junseojang458-source.github.io"
+
+# Requests per minute per visitor (by IP).
+[[ratelimits]]
+name = "FREE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "PREMIUM_LIMITER"
+namespace_id = "1002"
+simple = { limit = 40, period = 60 }
