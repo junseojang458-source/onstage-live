@@ -39,10 +39,10 @@ nav button[aria-selected=true]{color:var(--acc)}
 .pill{background:#0006;border-radius:99px;padding:4px 12px;font-size:14px;font-weight:700}
 .pill.live{background:#e5484d}
 .chat{position:absolute;left:0;right:0;bottom:0;max-height:52%;overflow:hidden;padding:0 12px 10px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;mask-image:linear-gradient(transparent,#000 30%);z-index:2}
-.chat p{margin:0;font-size:15px;line-height:1.35;text-shadow:0 1px 3px #000a;animation:in .25s ease-out}
-.chat b{opacity:.75;margin-right:6px;font-weight:500}
-.chat p.mine{background:#ffffff26;border-radius:10px;padding:4px 8px;align-self:flex-start}
-.chat p.mine b{opacity:1;color:#fff}
+.chat p{margin:0;font-size:15px;line-height:1.35;background:#000000a0;color:#fff;border-radius:10px;padding:3px 9px;align-self:flex-start;max-width:92%;animation:in .25s ease-out}
+.chat b{opacity:.7;margin-right:6px;font-weight:500}
+.chat p.mine{background:var(--acc);color:var(--on);font-weight:700;padding:5px 10px;box-shadow:0 0 0 2px #fff6}
+.chat p.mine b{opacity:.8;color:inherit}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 .heart{position:absolute;right:20px;bottom:90px;font-size:26px;color:#ff5a76;animation:up 2.4s ease-out forwards;pointer-events:none;z-index:3}
 @keyframes up{to{transform:translate(var(--x),-260px) scale(1.3);opacity:0}}
@@ -52,6 +52,7 @@ nav button[aria-selected=true]{color:var(--acc)}
 .bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
 .bar input,.bar textarea{flex:1;border:1px solid var(--line);background:var(--soft);border-radius:22px;padding:10px 16px;font-size:16px;min-height:44px}
 .send{background:var(--acc);color:var(--on);border-radius:22px;padding:0 18px;font-weight:700;flex:none}
+.tbtn{background:#0009;color:#fff;border-radius:99px;padding:0 12px;font-size:14px;font-weight:700;min-height:36px}
 .end{background:#0007;color:#fff;border-radius:99px;padding:0 14px;font-size:14px;font-weight:700;margin-left:auto;min-height:36px}
 .stage .bgm{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .stage.media .idol{display:none}
@@ -123,7 +124,7 @@ legend small{font-weight:400;color:var(--mute)}
 .err{color:#e5484d;font-size:14px;margin:0}
 .dg .ghost{min-height:44px}
 .dg .ghost small{font-weight:400;color:var(--mute)}
-#resetBtn,#keyBtn{border-color:var(--line);color:var(--mute)}
+#fanBtn2,#resetBtn,#keyBtn{border-color:var(--line);color:var(--mute)}
 #rsAll{border-color:#e5484d;color:#e5484d}
 [hidden]{display:none!important}
 .dg input{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;font-weight:400}
@@ -143,7 +144,8 @@ legend small{font-weight:400;color:var(--mute)}
           <span class="pill" id="lvBadge">대기 중</span>
           <span class="pill" id="lvViewers">👁 0</span>
           <span class="pill" id="lvHearts">♥ 0</span>
-                    <button class="end" id="endBtn" hidden>방송 종료</button>
+                    <button class="tbtn" id="fanBtn">🔥 팬 설정</button>
+          <button class="end" id="endBtn" hidden>방송 종료</button>
         </div>
         <div class="idol"><div class="big" id="stAv">?</div><div class="nm" id="stNm"></div><div class="gr" id="stGr"></div></div>
         <div class="chat" id="chat" aria-live="polite"></div>
@@ -194,6 +196,17 @@ legend small{font-weight:400;color:var(--mute)}
   </form>
 </dialog>
 
+<dialog id="fanDlg">
+  <div class="dg">
+    <h2 style="font-size:26px">팬 설정</h2>
+    <fieldset><legend>팬 규모</legend><div class="chips" id="cScale"></div></fieldset>
+    <p id="scaleInfo"></p>
+    <fieldset><legend>팬 화력</legend><div class="chips" id="cHeat"></div></fieldset>
+    <p id="heatInfo"></p>
+    <button class="go" id="fanClose">완료</button>
+  </div>
+</dialog>
+
 <dialog id="fanView">
   <div class="dg">
     <h2 id="fvTitle" style="font-size:24px"></h2>
@@ -217,6 +230,7 @@ legend small{font-weight:400;color:var(--mute)}
     <fieldset><legend>앱 색상</legend><div class="chips" id="cAccent"></div></fieldset>
     <button class="go" type="submit">데뷔하기</button>
     <button class="ghost" type="button" id="keyBtn">API 키 변경</button>
+    <button class="ghost" type="button" id="fanBtn2">팬 수·화력 설정</button>
     <button class="ghost" type="button" id="resetBtn" hidden>초기화</button>
   </form>
 </dialog>
@@ -278,6 +292,22 @@ const who = () => {
   const base = `아이돌 "${p.name}", ${p.type || (p.group ? '그룹' : '솔로')}${p.group ? ` ${p.group}의 멤버` : ''}, 팬덤 이름 "${p.fandom || '팬'}", ${p.positions?.length ? '포지션: ' + p.positions.join(', ') + ', ' : ''}컨셉: ${p.concept || '자유'}`;
   return base + ' (호칭과 요청을 이에 맞춘다: 보컬이면 노래 요청, 댄서면 춤, 래퍼면 랩, 리더면 멤버 안부, 막내면 귀여워하기, 그룹이면 가끔 다른 멤버 이야기, 남자 아이돌이면 "오빠"라고도 부름)';
 };
+// fan base size and how hot the fans are; both drive numbers, pace and tone
+const SCALES = [
+  { id: 'small', name: '소규모', min: 40, max: 600, subs: 300, heart: 1, likes: 0.3, info: '라이브 시청자 수십~수백 명, DM 구독자 수백 명' },
+  { id: 'mid', name: '중간', min: 400, max: 8000, subs: 3000, heart: 4, likes: 1, info: '라이브 시청자 수백~수천 명, DM 구독자 수천 명' },
+  { id: 'big', name: '대형', min: 4000, max: 80000, subs: 40000, heart: 20, likes: 8, info: '라이브 시청자 수천~수만 명, DM 구독자 수만 명' },
+  { id: 'star', name: '월드스타', min: 40000, max: 900000, subs: 500000, heart: 120, likes: 60, info: '라이브 시청자 수만~수십만 명, DM 구독자 수십만 명' }
+];
+const HEATS = [
+  { id: 'calm', name: '잔잔', gap: [1800, 3500], hp: 0.25, batch: 6, f: 0.4, dm: [25000, 45000], tone: '차분하고 다정한 말투. 느낌표와 ㅠㅠ는 적게.', info: '채팅이 천천히, 다정하게 올라와요' },
+  { id: 'normal', name: '보통', gap: [700, 1600], hp: 0.6, batch: 10, f: 1, dm: [8000, 20000], tone: '평범하게 들뜬 팬 분위기.', info: '보통 속도로 반응해요' },
+  { id: 'hot', name: '뜨거움', gap: [350, 900], hp: 0.85, batch: 14, f: 1.8, dm: [5000, 11000], tone: '흥분한 말투. ㅠㅠㅠ ㅋㅋㅋㅋ 느낌표 많이, 감탄과 고백이 쏟아진다.', info: '채팅이 빠르게 쏟아지고 하트가 많아요' },
+  { id: 'boom', name: '폭발', gap: [150, 450], hp: 1, batch: 18, f: 3, dm: [2500, 6000], tone: '난리 난 분위기. 비명(아아악, 미쳤다, 숨 막혀), 이모지 폭탄, 짧은 말 연타, 영어 대문자(OMG, I LOVE YOU)도 섞는다.', info: '채팅이 폭주하고 화면이 하트로 가득 차요' }
+];
+const SC = () => SCALES.find(x => x.id === S.fans?.scale) || SCALES[1];
+const HT = () => HEATS.find(x => x.id === S.fans?.heat) || HEATS[1];
+const style = () => STYLE + ' 지금 팬 분위기: ' + HT().tone;
 const STYLE = '실제 한국 K-pop 팬들처럼 쓴다: 짧고 구어체, ㅋㅋ ㅠㅠ ㅎㅎ, 줄임말, 이모지 가끔, 맞춤법 살짝 틀려도 됨. 팬마다 성격이 다르다(오래된 팬, 막 입덕한 팬, 장난꾸러기, 걱정 많은 팬, 가끔 해외 팬은 영어나 일본어). 닉네임은 팬들이 실제로 쓸 법한 것(예: 하린이밥은먹었니, lumi_forever, 새벽세시덕질). 아이돌을 존중하고 따뜻하게, 선 넘는 말은 하지 않는다. 같은 문장을 반복하지 않는다.';
 async function ask(prompt, fallback, extra) {
   if (!sample || Date.now() < aiPause) return fallback();
@@ -308,13 +338,30 @@ const chips = (el, name, list, type, on) => { $(el).innerHTML = list.map((v, i) 
 const picked = n => document.querySelector(`input[name=${n}]:checked`)?.value || '';
 const isSolo = () => picked('type').includes('솔로');
 const syncType = () => { $('groupRow').hidden = isSolo(); };
+function openFans() {
+  chips('cScale', 'scale', SCALES.map(x => x.name), 'radio', [SC().name]);
+  chips('cHeat', 'heat', HEATS.map(x => x.name), 'radio', [HT().name]);
+  $('scaleInfo').textContent = SC().info; $('heatInfo').textContent = HT().info;
+  $('fanDlg').showModal();
+}
+$('fanDlg').addEventListener('change', () => {
+  const sc = SCALES.find(x => x.name === picked('scale')), ht = HEATS.find(x => x.name === picked('heat'));
+  const old = SC();
+  S.fans = { scale: sc.id, heat: ht.id };
+  // follow the new fan base right away
+  if (old.id !== sc.id) { S.dm.subs = Math.round(sc.subs * (0.8 + Math.random() * 0.4)); renderDm(); if (live) { viewers = Math.round(sc.min * (0.8 + Math.random() * 0.4)); $('lvViewers').textContent = '👁 ' + viewers.toLocaleString(); } }
+  $('scaleInfo').textContent = sc.info; $('heatInfo').textContent = ht.info; save();
+});
+$('fanClose').addEventListener('click', () => $('fanDlg').close());
+$('fanBtn').addEventListener('click', openFans);
+$('fanBtn2').addEventListener('click', () => { $('setup').close(); openFans(); });
 const ACCENTS = [['mono', '모노'], ['mint', '민트'], ['coral', '코랄'], ['olive', '올리브']];
 function applyAccent() { const a = S.accent || 'mono'; if (a === 'mono') delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = a; }
 $('cAccent').addEventListener('change', () => { const v = picked('accent'); S.accent = (ACCENTS.find(a => a[1] === v) || ACCENTS[0])[0]; applyAccent(); save(); });
 $('resetBtn').addEventListener('click', () => $('resetDlg').showModal());
 $('rsCancel').addEventListener('click', () => $('resetDlg').close());
 function resetContent() {
-  S.dm = { subs: 800 + Math.floor(Math.random() * 1500), unread: 0, items: [] }; S.posts = [];
+  S.dm = { subs: Math.round(SC().subs * (0.8 + Math.random() * 0.4)), unread: 0, items: [] }; S.posts = [];
   dmQ = []; replyTo = null; for (const k in feedQ) delete feedQ[k];
   if (live) endLive();
   $('chat').textContent = ''; $('lvBadge').textContent = '대기 중'; $('lvViewers').textContent = '👁 0'; $('lvHearts').textContent = '♥ 0'; $('goBtn').textContent = '라이브 시작하기';
@@ -374,7 +421,7 @@ function chatLine(nick, text, mine) {
   history.push(`${nick}: ${text}`); if (history.length > 20) history.shift();
 }
 function heart() {
-  hearts += 1 + Math.floor(Math.random() * 4); $('lvHearts').textContent = '♥ ' + hearts.toLocaleString();
+  hearts += Math.ceil((1 + Math.random() * 3) * SC().heart); $('lvHearts').textContent = '♥ ' + hearts.toLocaleString();
   if (document.querySelectorAll('.heart').length > 12) return;
   const h = document.createElement('span'); h.className = 'heart'; h.textContent = '♥';
   h.style.setProperty('--x', (Math.random() * 80 - 60) + 'px'); h.style.color = rand(['#ff5a76','#ff8fa3','#ffd0d6','#fff']);
@@ -389,8 +436,8 @@ async function refill() {
 ${last.length ? `아이돌이 최근 한 말(최신이 마지막): ${last.map(s => '"' + s.text + '"').join(' / ')}` : '아이돌은 아직 아무 말도 안 했다.'}
 ${fresh ? '방금 아이돌이 말했으니 채팅 대부분이 그 말에 직접 반응한다(대답, 웃음, 질문, 감동).' : '최근에 말이 없으니 인사, 근황 질문, 칭찬, 요청(노래, 손하트), 서로의 수다를 섞는다.'}
 최근 채팅: ${history.slice(-8).join(' | ') || '없음'}
-${STYLE}
-채팅 10개를 만든다. 한 줄은 1~25자 정도로 짧게. JSON 배열만 답한다: [{"nick":"닉네임","text":"채팅"}]`;
+${style()}
+채팅 ${HT().batch}개를 만든다. 한 줄은 1~25자 정도로 짧게. JSON 배열만 답한다: [{"nick":"닉네임","text":"채팅"}]`;
   let opts;
   if (frame && imgOk && (camStream || seeNew || ++refills % 3 === 0)) { opts = { images: [await frame()] }; seeNew = false; }
   const lines = await ask(prompt + (opts ? '\n첨부 이미지는 지금 방송 화면이다. 채팅 몇 개는 화면 속 아이돌의 모습(옷, 머리, 표정, 배경, 하는 행동)에 구체적으로 반응한다.' : ''), () => fbLines(8, LIVE_FB), opts);
@@ -400,8 +447,8 @@ ${STYLE}
 async function pump() {
   while (live) {
     if (queue.length) { const l = queue.shift(); chatLine(l.nick, l.text); if (/♥|하트|사랑|❤|💕/.test(l.text)) heart(); }
-    if (queue.length < 4) refill();
-    await sleep(500 + Math.random() * (queue.length > 8 ? 600 : 1400));
+    if (queue.length < Math.ceil(HT().batch / 2.5)) refill();
+    await sleep(HT().gap[0] + Math.random() * (HT().gap[1] - HT().gap[0]) * (queue.length > 8 ? 0.5 : 1));
   }
 }
 async function startLive() {
@@ -409,10 +456,10 @@ async function startLive() {
   if (live) return;
   $('goBtn').disabled = true; await camOn(); $('goBtn').disabled = false;
   micStart();
-  live = true; startAt = Date.now(); viewers = 30 + Math.floor(Math.random() * 40); hearts = 0; queue = []; said = []; history = []; $('chat').textContent = '';
+  live = true; startAt = Date.now(); viewers = Math.round(SC().min * (0.6 + Math.random() * 0.6)); hearts = 0; queue = []; said = []; history = []; $('chat').textContent = '';
   $('offBox').hidden = true; $('endBtn').hidden = false; $('lvBadge').textContent = 'LIVE'; $('lvBadge').classList.add('live');
-  loops.push(setInterval(() => { viewers = Math.max(10, Math.round(viewers * (1.02 + Math.random() * 0.08) + Math.random() * 20 - 4)); $('lvViewers').textContent = '👁 ' + viewers.toLocaleString(); }, 2500));
-  loops.push(setInterval(() => { if (Math.random() < 0.7) heart(); }, 700));
+  loops.push(setInterval(() => { viewers = Math.min(SC().max, Math.max(Math.round(SC().min * 0.5), Math.round(viewers * (1 + (0.01 + Math.random() * 0.04) * HT().f) + (Math.random() - 0.35) * SC().min * 0.05))); $('lvViewers').textContent = '👁 ' + viewers.toLocaleString(); }, 2500));
+  loops.push(setInterval(() => { if (Math.random() < HT().hp) heart(); if (HT().f > 2) heart(); }, 700));
   refill(); pump();
 }
 function endLive() {
@@ -518,7 +565,7 @@ async function newDms(n = 4) {
 이 DM은 팬에게는 1:1 채팅처럼 보이지만, 아이돌이 보내는 메시지는 모든 구독자에게 똑같이 전달된다. 팬들은 다른 팬의 메시지를 볼 수 없으니 다른 팬 이야기는 하지 않는다.
 ${mine ? `아이돌이 최근 구독자들에게 보낸 메시지: ${mine}. 일부 팬은 그 메시지에 이어서 말한다.` : '아이돌은 아직 메시지를 보낸 적이 없다.'}
 ${regulars() ? `가끔(0~1개) 이미 메시지를 보낸 단골 팬이 또 보낸다: ${regulars()}` : ''}
-${STYLE}
+${style()}
 메시지 ${n}개. 각각 다른 팬, 1~3문장. 응원, 일상, 고민, 질문, 공연 후기 등 다양하게. JSON 배열만: [{"nick":"닉네임","text":"메시지"}]`;
   const items = await ask(prompt, () => fbLines(n, DM_FB));
   dmQ.push(...items.slice(0, n)); dmFetching = false;
@@ -526,22 +573,22 @@ ${STYLE}
 function dmTick() {
   if (S.profile && document.visibilityState === 'visible' && !dmBusy) {
     if (dmQ.length) addFanMsgs([dmQ.shift()]);
-    if (dmQ.length < 2) newDms(4);
+    if (dmQ.length < 2) newDms(HT().f > 1.5 ? 6 : 4);
   }
   // a quiet inbox for the first moments after sending, then a message every 8~20 s
-  setTimeout(dmTick, 8000 + Math.random() * 12000);
+  setTimeout(dmTick, HT().dm[0] + Math.random() * (HT().dm[1] - HT().dm[0]));
 }
 setTimeout(dmTick, 3000);
 $('dmForm').addEventListener('submit', async e => {
   e.preventDefault(); const text = $('dmIn').value.trim(); if (!text || !S.profile) return;
   const rp = replyTo ? { nick: replyTo.nick, text: replyTo.text.slice(0, 120) } : null;
-  S.dm.subs += Math.floor(Math.random() * 30);
+  S.dm.subs += Math.floor(Math.random() * SC().subs * 0.01);
   S.dm.items.push({ id: uid(), from: 'me', text: text.slice(0, 1000), t: Date.now(), subs: S.dm.subs, reply: rp });
   $('dmIn').value = ''; setReply(null); save(); $('msgs').dataset.first = ''; dmBusy = true; renderDm();
   const prompt = `${who()}가 팬 소통 앱의 DM으로 구독자 ${S.dm.subs}명 모두에게 메시지를 보냈다: "${text}"
 ${rp ? `이건 팬 "${rp.nick}"의 메시지 "${rp.text}"에 대한 답장이고, 모든 구독자가 그 인용과 함께 받았다. 첫 번째 메시지는 바로 "${rp.nick}"이 보낸 것으로, 내 메시지에 답해줬다며 크게 감격한다. 다른 팬들은 답장 내용에 반응하거나 부러워하거나("나도 답장해줘ㅠ") 이어서 말한다.` : '구독자들은 각자 이 메시지에 답장한다.'}
 팬들은 서로의 메시지를 볼 수 없다. 각 팬은 아이돌에게만 말한다.
-${STYLE}
+${style()}
 구독자들이 보내는 메시지 7개, 각 1~2문장. JSON 배열만: [{"nick":"닉네임","text":"메시지"}]`;
   await sleep(700);
   const out = await ask(prompt, () => (rp ? [{ nick: rp.nick, text: '헐 내 메시지에 답장해줬어ㅠㅠㅠ 진짜 고마워' }] : []).concat(fbLines(5, ['헐 메시지 왔다ㅠㅠ', '오늘도 고마워!!', '알림 보자마자 들어옴ㅋㅋ', '너무 좋다 진짜로', '나도 사랑해ㅠㅠ'])));
@@ -584,7 +631,7 @@ async function moreComments(post, n) {
   const seen = post.comments.slice(-8).map(c => `${c.nick}: ${c.text}`).join(' | ');
   const prompt = `너는 팬 소통 앱에서 ${who()}가 올린 글에 달리는 팬 댓글을 만든다. 글: "${post.text}"
 ${seen ? `이미 달린 댓글(겹치지 않게, 가끔은 이 댓글들에 이어서 말해도 됨): ${seen}` : '아직 댓글이 없다. 첫 댓글 경쟁도 있다.'}
-글 내용에 구체적으로 반응한다. ${STYLE} 댓글 ${n}개, 각 1~2문장. JSON 배열만: [{"nick":"닉네임","text":"댓글"}]`;
+글 내용에 구체적으로 반응한다. ${style()} 댓글 ${n}개, 각 1~2문장. JSON 배열만: [{"nick":"닉네임","text":"댓글"}]`;
   const cs = await ask(prompt, () => fbLines(n, CM_FB));
   (feedQ[post.id] ||= []).push(...cs.slice(0, n));
   feedFetching[post.id] = false;
@@ -596,12 +643,12 @@ function feedTick() {
     for (const post of S.posts.slice(0, 5)) {
       const age = (Date.now() - post.t) / 60000;
       if (age > 360 || post.comments.length >= 60) continue;
-      const p = age < 1 ? 0.7 : age < 10 ? 0.25 : age < 60 ? 0.08 : 0.02;
-      post.likes += Math.floor(Math.random() * (age < 1 ? 40 : age < 10 ? 12 : 3));
+      const p = Math.min(0.95, (age < 1 ? 0.7 : age < 10 ? 0.25 : age < 60 ? 0.08 : 0.02) * HT().f);
+      post.likes += Math.floor(Math.random() * (age < 1 ? 40 : age < 10 ? 12 : 3) * SC().likes * HT().f);
       changed = true;
       const q = feedQ[post.id] || [];
       if (q.length && Math.random() < p) { const c = q.shift(); post.comments.push({ nick: String(c.nick || rand(NICKS)).slice(0, 20), text: String(c.text || '').slice(0, 200) }); }
-      if (q.length < 2 && Math.random() < p * 2) moreComments(post, age < 1 ? 8 : 4);
+      if (q.length < 2 && Math.random() < p * 2) moreComments(post, age < 1 ? 8 : HT().f > 1.5 ? 6 : 4);
       post.loading = q.length > 0;
     }
   }
@@ -628,7 +675,7 @@ function start(d) {
     S.threads.slice().reverse().forEach(t => t.msgs.forEach(m => S.dm.items.push(m.from === 'me' ? { id: uid(), from: 'me', text: m.text, t: m.t } : { id: uid(), from: 'fan', nick: t.nick, text: m.text, t: m.t })));
     S.dm.items.sort((a, b) => a.t - b.t); delete S.threads; delete S.open;
   }
-  if (!S.dm.subs) S.dm.subs = 800 + Math.floor(Math.random() * 1500);
+  if (!S.dm.subs) S.dm.subs = Math.round(SC().subs * (0.8 + Math.random() * 0.4));
   S.posts.forEach(p => p.loading = false);
   applyAccent(); renderProfile(); renderDm(); renderPosts(); note();
   if (!S.profile) openSetup();
