@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ONSTAGE LIVE</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#ff2d7a;--bg:#140a10;--ink:#fbeef4;--soft:#2a1420;--line:#3a1e2c;--mute:#c3a6b5}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* setup */
+#setup{max-width:440px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 32px;display:flex;flex-direction:column;gap:14px}
+h1{font:44px/1.05 "Black Han Sans",sans-serif;color:var(--acc);margin:8px 0 0}
+#setup p{margin:0;color:var(--mute);font-size:15px}
+label{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+input,select{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;font-weight:400}
+.go{background:var(--acc);color:#fff;font-weight:700;padding:12px 32px;border-radius:99px;font-size:17px}
+.small{font-size:13px;color:var(--mute);line-height:1.5}
+.err{color:#ff8fb7;font-size:14px;min-height:1em}
+details{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
+summary{cursor:pointer;font-weight:700}
+
+/* live */
+#live{position:fixed;inset:0;background:#000;overflow:hidden}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#live::after{content:"";position:absolute;inset:0;background:linear-gradient(#0008,transparent 18%,transparent 45%,#000c);pointer-events:none}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:3}
+.pill{background:#0008;border-radius:99px;padding:4px 12px;font-size:14px;font-weight:700;color:#fff}
+.pill.on{background:var(--acc)}
+.end{background:#0008;color:#fff;border-radius:99px;padding:0 14px;font-size:14px;font-weight:700;margin-left:auto;min-height:36px}
+.chat{position:absolute;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));max-height:46%;overflow:hidden;padding:0 12px 8px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;-webkit-mask-image:linear-gradient(transparent,#000 30%);mask-image:linear-gradient(transparent,#000 30%);z-index:3;color:#fff}
+.chat p{margin:0;font-size:15px;line-height:1.35;text-shadow:0 1px 3px #000c;animation:in .25s ease-out;max-width:88%}
+.chat b{opacity:.75;margin-right:6px;font-weight:500}
+.chat p.me{background:#ff2d7a55;border-radius:10px;padding:4px 8px}
+.chat p.me b{opacity:1}
+.sub{position:absolute;left:12px;right:12px;bottom:calc(128px + env(safe-area-inset-bottom));text-align:center;z-index:3;font-size:15px;color:#ffd1e2;text-shadow:0 1px 3px #000}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.heart{position:absolute;right:20px;bottom:150px;font-size:28px;animation:up 2.4s ease-out forwards;pointer-events:none;z-index:4}
+@keyframes up{to{transform:translate(var(--x),-280px) scale(1.3);opacity:0}}
+.bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bar input{flex:1;background:#0009;border:1px solid #ffffff33;border-radius:22px;color:#fff}
+.send{background:var(--acc);color:#fff;border-radius:22px;padding:0 18px;font-weight:700;flex:none}
+.mic{width:44px;border-radius:50%;background:#0009;border:1px solid #ffffff33;flex:none;display:grid;place-items:center}
+.mic svg{width:20px;height:20px;fill:#fff}
+.mic.on{background:var(--acc);border-color:var(--acc)}
+#summary{position:absolute;inset:0;z-index:6;background:#140a10ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+#summary h2{font:36px/1.1 "Black Han Sans";color:var(--acc);margin:0}
+@media(prefers-reduced-motion:reduce){.chat p,.heart{animation:none}.heart{display:none}}
+</style>
+</head>
+<body>
+
+<form id="setup">
+  <h1>ONSTAGE LIVE</h1>
+  <p>진짜 카메라로 라이브를 켜면 AI 팬들이 내 모습과 말을 보고 듣고 실시간으로 채팅해요.</p>
+  <label>활동명<input id="fName" required maxlength="12" placeholder="예: 하린"></label>
+  <label>그룹 이름 (솔로면 비워두기)<input id="fGroup" maxlength="16" placeholder="예: LUMINA"></label>
+  <label>팬덤 이름<input id="fFandom" maxlength="12" placeholder="예: 루미"></label>
+  <label>컨셉·포지션<input id="fConcept" maxlength="30" placeholder="예: 메인보컬, 청량 컨셉"></label>
+  <label>Claude API 키<input id="fKey" type="password" required autocomplete="off" placeholder="sk-ant-..."></label>
+  <label>AI 모델
+    <select id="fModel">
+      <option value="claude-opus-5-5">Claude Opus 5.5 (가장 자연스러움)</option>
+      <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (중간)</option>
+      <option value="claude-haiku-5-5">Claude Haiku 5.5 (가장 저렴)</option>
+    </select>
+  </label>
+  <details>
+    <summary>API 키는 어디서 받나요?</summary>
+    <p class="small">platform.claude.com 에 가입한 뒤 API Keys 메뉴에서 만들 수 있어요(유료). 키는 이 기기의 브라우저에만 저장되고, 대화 내용과 카메라 화면은 Anthropic API로만 보내져요. 다른 사람에게 이 기기를 빌려주거나 키를 공유하지 마세요.</p>
+  </details>
+  <p class="err" id="setupErr" role="alert"></p>
+  <button class="go">카메라 켜고 라이브 시작</button>
+  <p class="small">카메라와 마이크 사용을 허용해 주세요. 영상은 저장되지 않고, 몇 초마다 한 장면만 AI에게 보내요.</p>
+</form>
+
+<section id="live" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="top">
+    <span class="pill on">LIVE</span>
+    <span class="pill" id="viewers">👁 0</span>
+    <span class="pill" id="hearts">♥ 0</span>
+    <span class="pill" id="timer">00:00</span>
+    <button class="end" id="endBtn">방송 종료</button>
+  </div>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <div class="sub" id="sub"></div>
+  <form class="bar" id="bar">
+    <button type="button" class="mic" id="micBtn" aria-label="마이크 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg></button>
+    <input id="say" placeholder="말하거나 입력하기…" autocomplete="off" aria-label="팬들에게 할 말">
+    <button class="send">전송</button>
+  </form>
+  <div id="summary" hidden>
+    <h2>방송 종료</h2>
+    <p id="sumText"></p>
+    <button class="go" id="againBtn">다시 라이브 켜기</button>
+  </div>
+</section>
+
+<script type="module">
+import Anthropic from "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.16.0/+esm";
+{
+const $ = id => document.getElementById(id);
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// USD per million tokens [input, output], for the rough cost shown after a stream
+const PRICE = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] };
+
+/* ---------- saved settings (this device only) ---------- */
+const KEY = "onstage-live-v1";
+let P = {};
+try { P = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
+const fields = { fName: "name", fGroup: "group", fFandom: "fandom", fConcept: "concept", fKey: "apiKey", fModel: "model" };
+for (const [id, k] of Object.entries(fields)) if (P[k]) $(id).value = P[k];
+
+let client, stream, live = false, startAt = 0, viewers = 0, hearts = 0, peak = 0;
+let queue = [], said = [], history = [], fetching = false, pauseUntil = 0, loops = [], cost = 0, calls = 0, lastPull = 0;
+
+/* ---------- setup ---------- */
+$("setup").addEventListener("submit", async e => {
+  e.preventDefault();
+  for (const [id, k] of Object.entries(fields)) P[k] = $(id).value.trim();
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {}
+  $("setupErr").textContent = "";
+  if (!navigator.mediaDevices?.getUserMedia) { $("setupErr").textContent = "이 브라우저는 카메라를 지원하지 않아요. 최신 Chrome이나 Safari에서 https 주소로 열어주세요."; return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 } }, audio: false });
+  } catch (err) {
+    $("setupErr").textContent = "카메라를 켤 수 없어요. 브라우저 주소창 옆에서 카메라 권한을 허용해 주세요. (" + err.name + ")"; return;
+  }
+  client = new Anthropic({ apiKey: P.apiKey, dangerouslyAllowBrowser: true });
+  $("cam").srcObject = stream;
+  $("setup").hidden = true; $("live").hidden = false;
+  try { await $("cam").play(); } catch {}
+  if (!$("cam").videoWidth) await new Promise(r => { $("cam").addEventListener("loadeddata", r, { once: true }); setTimeout(r, 3000); });
+  startLive();
+});
+
+/* ---------- live ---------- */
+function startLive() {
+  live = true; startAt = Date.now(); viewers = 20 + Math.floor(Math.random() * 30); hearts = 0; peak = 0; cost = 0; calls = 0;
+  queue = []; said = []; history = []; $("chat").textContent = ""; $("summary").hidden = true;
+  loops.push(setInterval(() => {
+    viewers = Math.max(10, Math.round(viewers * (1.02 + Math.random() * 0.07) + Math.random() * 16 - 4)); peak = Math.max(peak, viewers);
+    $("viewers").textContent = "👁 " + viewers.toLocaleString();
+    const s = Math.floor((Date.now() - startAt) / 1000); $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }, 1000));
+  loops.push(setInterval(() => { if (Math.random() < 0.6) heart(); }, 700));
+  pump();
+  wantMic = true; startMic();
+}
+function endLive() {
+  live = false; loops.forEach(clearInterval); loops = []; stopMic();
+  const mins = Math.max(1, Math.round((Date.now() - startAt) / 60000));
+  $("sumText").textContent = `${mins}분 방송 · 최고 시청자 ${peak.toLocaleString()}명 · 하트 ${hearts.toLocaleString()}개 · AI 비용 약 $${cost.toFixed(2)} (${calls}회 요청)`;
+  $("summary").hidden = false;
+}
+$("endBtn").addEventListener("click", endLive);
+$("againBtn").addEventListener("click", startLive);
+
+function chatLine(nick, text, me) {
+  const p = document.createElement("p"); if (me) p.className = "me";
+  const b = document.createElement("b"); b.textContent = nick;
+  p.append(b, document.createTextNode(text));
+  const c = $("chat"); c.append(p); while (c.children.length > 40) c.firstChild.remove();
+  history.push(`${nick}: ${text}`); if (history.length > 24) history.shift();
+}
+function heart() {
+  hearts += 1 + Math.floor(Math.random() * 4); $("hearts").textContent = "♥ " + hearts.toLocaleString();
+  if (document.querySelectorAll(".heart").length > 12) return;
+  const h = document.createElement("span"); h.className = "heart"; h.textContent = "♥";
+  h.style.setProperty("--x", (Math.random() * 80 - 60) + "px"); h.style.color = rand(["#ff8fb7", "#ffd1e2", "#ff2d7a", "#fff"]);
+  $("live").append(h); setTimeout(() => h.remove(), 2500);
+}
+$("live").addEventListener("click", e => { if (live && e.target.id === "cam") heart(); });
+
+/* camera frame → small JPEG (base64) */
+function frame() {
+  const v = $("cam"), w = v.videoWidth, h = v.videoHeight; if (!w) return null;
+  const k = Math.min(1, 640 / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext("2d"); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.7).split(",")[1];
+}
+
+const SCHEMA = {
+  type: "object",
+  properties: { chats: { type: "array", items: { type: "object", properties: { nick: { type: "string" }, text: { type: "string" } }, required: ["nick", "text"], additionalProperties: false } } },
+  required: ["chats"], additionalProperties: false
+};
+const SYSTEM = `너는 K-pop 아이돌 라이브 방송의 시청자 채팅을 만들어내는 역할이다. 채팅은 실제 한국 팬들이 쓴 것처럼 보여야 한다.
+- 짧은 구어체(1~25자), ㅋㅋ ㅠㅠ ㅎㅎ, 줄임말, 이모지는 가끔. 맞춤법이 살짝 틀려도 된다.
+- 팬마다 성격이 다르다: 오래된 팬, 막 입덕한 팬, 장난꾸러기, 걱정 많은 팬, 가끔 해외 팬(영어, 일본어).
+- 닉네임은 팬들이 실제로 쓸 법한 것(예: 새벽세시덕질, lumi_forever, 밥은먹었니).
+- 첨부 이미지는 지금 카메라에 비친 방송 화면이다. 일부 채팅은 보이는 것(표정, 옷, 머리, 손동작, 배경, 조명, 들고 있는 물건)에 구체적으로 반응한다. 보이지 않는 것을 지어내지 않는다.
+- 아이돌이 방금 말을 했다면 채팅 대부분이 그 말에 직접 반응한다(대답, 웃음, 질문, 감동). 질문을 받으면 여러 팬이 각자 답한다.
+- 아이돌을 존중하고 따뜻하게. 외모 평가는 칭찬만, 선 넘는 말이나 성적인 말은 하지 않는다. 앞 채팅과 같은 문장을 반복하지 않는다.`;
+
+async function pull() {
+  if (fetching || !live || Date.now() < pauseUntil) return;
+  fetching = true; lastPull = Date.now();
+  const p = P, mins = Math.round((Date.now() - startAt) / 60000);
+  const recent = said.slice(-3), fresh = recent.length && recent[recent.length - 1].t > Date.now() - 12000;
+  const text = `아이돌: "${p.name}"${p.group ? ` (그룹 ${p.group})` : " (솔로)"}, 팬덤 "${p.fandom || "팬"}", 컨셉: ${p.concept || "자유"}.
+방송 ${mins}분째, 시청자 약 ${viewers}명.
+${recent.length ? `아이돌이 최근 한 말(마지막이 최신): ${recent.map(s => `"${s.text}"`).join(" / ")}` : "아이돌은 아직 말을 안 했다."}
+${fresh ? "방금 말했으니 대부분 그 말에 반응한다." : "최근 말이 없으니 화면 반응, 인사, 질문, 요청(노래, 손하트, 애교)을 섞는다."}
+최근 채팅: ${history.slice(-10).join(" | ") || "없음"}
+채팅 10개를 만들어라.`;
+  const img = frame();
+  try {
+    const res = await client.messages.create({
+      model: p.model || "claude-opus-5-5",
+      max_tokens: 4000,
+      system: SYSTEM,
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
+      messages: [{ role: "user", content: [
+        ...(img ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: img } }] : []),
+        { type: "text", text }
+      ] }]
+    });
+    calls++;
+    const pr = PRICE[p.model] || PRICE["claude-opus-5-5"];
+    cost += (res.usage.input_tokens * pr[0] + res.usage.output_tokens * pr[1]) / 1e6;
+    if (res.stop_reason === "refusal") throw new Error("refusal");
+    const block = res.content.find(b => b.type === "text");
+    const out = block ? JSON.parse(block.text).chats : [];
+    // a fresh remark replaces stale queued chat so fans answer it right away
+    if (fresh) queue = queue.slice(0, 1);
+    queue.push(...out.map(c => ({ nick: String(c.nick).slice(0, 20), text: String(c.text).slice(0, 80) })));
+  } catch (err) {
+    if (err instanceof Anthropic.AuthenticationError) { live && endLive(); alertKey(); }
+    else if (err instanceof Anthropic.RateLimitError) pauseUntil = Date.now() + 20000;
+    else if (err instanceof Anthropic.APIConnectionError) pauseUntil = Date.now() + 5000;
+    else pauseUntil = Date.now() + 3000;
+    console.warn(err);
+  }
+  fetching = false;
+}
+function alertKey() {
+  $("live").hidden = true; $("setup").hidden = false;
+  stream?.getTracks().forEach(t => t.stop());
+  $("setupErr").textContent = "API 키가 맞지 않아요. 다시 확인해 주세요.";
+}
+async function pump() {
+  pull();
+  while (live) {
+    if (queue.length) { const l = queue.shift(); chatLine(l.nick, l.text); if (/♥|하트|사랑|❤|💕|🫶/.test(l.text)) heart(); }
+    // ask for more when chat runs low, but not more often than every 6 s
+    if (queue.length < 4 && Date.now() - lastPull > 6000) pull();
+    await sleep(500 + Math.random() * (queue.length > 8 ? 500 : 1300));
+  }
+}
+
+/* ---------- speaking ---------- */
+function speak(t) {
+  t = t.trim(); if (!t || !live) return;
+  chatLine(P.name + " (나)", t, true); said.push({ text: t, t: Date.now() });
+  for (let i = 0; i < 5; i++) setTimeout(heart, i * 120);
+  lastPull = 0; pull();
+}
+$("bar").addEventListener("submit", e => { e.preventDefault(); speak($("say").value); $("say").value = ""; });
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, micOn = false;
+function startMic() {
+  if (!SR) { $("micBtn").hidden = true; return; }
+  if (rec) { try { rec.start(); } catch {} return; }
+  rec = new SR(); rec.lang = "ko-KR"; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) { speak(r[0].transcript); $("sub").textContent = ""; } else interim += r[0].transcript;
+    }
+    if (interim) $("sub").textContent = interim;
+  };
+  rec.onstart = () => { micOn = true; $("micBtn").classList.add("on"); };
+  rec.onend = () => { micOn = false; $("micBtn").classList.remove("on"); if (live && wantMic) setTimeout(() => { try { rec.start(); } catch {} }, 300); };
+  rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { wantMic = false; $("sub").textContent = "마이크를 쓸 수 없어요. 입력창에 써서 말해 주세요."; } };
+  try { rec.start(); } catch {}
+}
+let wantMic = true;
+function stopMic() { wantMic = false; try { rec?.stop(); } catch {} }
+$("micBtn").addEventListener("click", () => {
+  if (micOn) { wantMic = false; rec.stop(); } else { wantMic = true; startMic(); }
+});
+}
+</script>
+</body>
+</html>
