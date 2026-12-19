@@ -283,6 +283,8 @@ async function checkCode(c) {
   try { return !!(await post('/check', { code: c })).premium; } catch { return false; }
 }
 const serverReady = !API.includes('REPLACE_ME');
+// test version: without the server there is no AI cost, so every feature is open
+const TEST = !serverReady;
 if (serverReady) sample = { json: callClaude };
 const who = () => {
   const p = S.profile;
@@ -302,8 +304,8 @@ const HEATS = [
   { id: 'hot', name: '뜨거움', gap: [350, 900], hp: 0.85, batch: 14, f: 1.8, dm: [5000, 11000], tone: '흥분한 말투. ㅠㅠㅠ ㅋㅋㅋㅋ 느낌표 많이, 감탄과 고백이 쏟아진다.', info: '채팅이 빠르게 쏟아지고 하트가 많아요' },
   { id: 'boom', name: '폭발', gap: [150, 450], hp: 1, batch: 18, f: 3, dm: [2500, 6000], tone: '난리 난 분위기. 비명(아아악, 미쳤다, 숨 막혀), 이모지 폭탄, 짧은 말 연타, 영어 대문자(OMG, I LOVE YOU)도 섞는다.', info: '채팅이 폭주하고 화면이 하트로 가득 차요' }
 ];
-const SC = () => { const x = SCALES.find(x => x.id === S.fans?.scale) || SCALES[1]; return !premium && x.id === 'star' ? SCALES[2] : x; };
-const HT = () => { const x = HEATS.find(x => x.id === S.fans?.heat) || HEATS[1]; return !premium && x.id === 'boom' ? HEATS[2] : x; };
+const SC = () => { const x = SCALES.find(x => x.id === S.fans?.scale) || SCALES[1]; return !premium && !TEST && x.id === 'star' ? SCALES[2] : x; };
+const HT = () => { const x = HEATS.find(x => x.id === S.fans?.heat) || HEATS[1]; return !premium && !TEST && x.id === 'boom' ? HEATS[2] : x; };
 const style = () => STYLE + ' 지금 팬 분위기: ' + HT().tone;
 const STYLE = '실제 한국 K-pop 팬들처럼 쓴다: 짧고 구어체, ㅋㅋ ㅠㅠ ㅎㅎ, 줄임말, 이모지 가끔, 맞춤법 살짝 틀려도 됨. 팬마다 성격이 다르다(오래된 팬, 막 입덕한 팬, 장난꾸러기, 걱정 많은 팬, 가끔 해외 팬은 영어나 일본어). 닉네임은 팬들이 실제로 쓸 법한 것(예: 하린이밥은먹었니, lumi_forever, 새벽세시덕질). 아이돌을 존중하고 따뜻하게, 선 넘는 말은 하지 않는다. 같은 문장을 반복하지 않는다.';
 async function ask(prompt, fallback, extra) {
@@ -319,14 +321,65 @@ async function ask(prompt, fallback, extra) {
     return fallback();
   }
 }
-function note() { $('aiNote').textContent = !sample ? '서버 연결 준비 중이라 기본 팬 반응으로 동작해요' : premium ? '구독 중 · AI 팬들이 실시간으로 반응해요' : '무료 이용 중 · AI 팬들이 실시간으로 반응해요'; }
+function note() { $('aiNote').textContent = TEST ? '테스트 버전 · AI 없이 앱에 들어 있는 팬 반응으로 동작해요' : !sample ? '서버에 연결할 수 없어 기본 팬 반응으로 동작해요' : premium ? '구독 중 · AI 팬들이 실시간으로 반응해요' : '무료 이용 중 · AI 팬들이 실시간으로 반응해요'; }
 
 /* fallback lines */
 const NICKS = ['새벽세시덕질','오늘도입덕','최애는너야','밥은먹었니','덕질은인생','fan_from_LA','心の支え','매일출근도장','첫콘의기억','별빛수집가','퇴근하고왔어','나만알고싶은'];
 const LIVE_FB = ['헐 라이브 켰다!!!','왔다왔다ㅠㅠ','오늘 너무 예쁘다','목소리 듣고 싶었어ㅠ','밥 먹었어??','알림 보고 바로 뛰어옴','ㅋㅋㅋㅋㅋ귀여워','hi from LA!! 💕','오늘 컨디션 어때?','노래 한 소절만ㅠㅠ','사랑해 진짜로','머리 바꿨어?? 잘어울려','かわいい〜!','하트 보낸다 ♥♥♥','오늘 하루 고생했어'];
 const DM_FB = ['오늘 하루도 응원해! 무리하지 말고 꼭 쉬어ㅠ','처음으로 메시지 보내봐… 떨린다ㅎㅎ 무대 보고 입덕했어!','시험 끝나고 제일 먼저 보러 왔어 너 덕분에 버텼어','오늘 날씨 추운데 따뜻하게 입어!!','다음 컴백 언제야?? 기다릴게','너 노래 들으면서 출근하는 중ㅎㅎ'];
 const CM_FB = ['헉 너무 좋다ㅠㅠ','오늘도 고마워!!','사진도 올려줘ㅠ','완전 공감ㅋㅋㅋ','이런 글 너무 좋아','매일 이렇게 소식 줘ㅠ','첫 댓글!!','so cute 💕'];
-const fbLines = (n, lines) => Array.from({ length: n }, () => ({ nick: rand(NICKS), text: rand(lines) }));
+const fbLines = (n, lines) => Array.from({ length: n }, () => ({ nick: fakeNick(), text: deco(fill(rand(lines))) }));
+const NA = ['새벽', '별빛', '오늘도', '최애', '밥은', '매일', '첫콘', '퇴근', '나만', '덕질', '행복한', '하루종일', '꿈꾸는', '달빛', '봄날의', '평생', '우주최강', '세상에서'];
+const NB = ['덕질', '입덕', '수집가', '출근도장', '먹었니', '의기억', '하고왔어', '알고싶은', '은인생', '러버', '지킴이', '바라기', '찐팬', '응원단', '너야'];
+const INTL = ['fan_from_LA', 'seoul_stan', 'idol_lover99', 'jakarta_fan', 'manila_baby', 'paris_heart', '心の支え', '推しが尊い', 'mi_estrella'];
+const fakeNick = () => Math.random() < 0.12 ? rand(INTL) : rand(NA) + rand(NB) + (Math.random() < 0.3 ? Math.floor(Math.random() * 99) : '');
+const fill = t => t.replaceAll('{n}', S.profile?.name || '너').replaceAll('{f}', S.profile?.fandom || '우리');
+const isBoy = () => /보이|남자/.test(S.profile?.type || '');
+function deco(t) {
+  const h = HT().id, x = Math.random();
+  if (h === 'calm') return t.replace(/!{2,}/g, '!');
+  if (h === 'hot') return x < 0.35 ? t + rand(['ㅠㅠㅠ', '!!!', 'ㅋㅋㅋㅋ', ' 💕']) : t;
+  if (h === 'boom') return x < 0.25 ? rand(['아아악 ', '미쳤다 ', 'OMG ', '숨 막혀 ']) + t + rand(['ㅠㅠㅠㅠ', '!!!!!', ' 😭😭', ' 💖💖💖']) : x < 0.5 ? t + rand(['ㅠㅠㅠㅠㅠ', '!!!!!!', ' 🔥🔥', 'ㅋㅋㅋㅋㅋㅋ']) : x < 0.6 ? rand(['사랑해', '미쳤어', '나 죽어', '꺄아아악', 'I LOVE YOU']) + '!!!' : t;
+  return x < 0.25 ? t + rand(['ㅠㅠ', '!!', 'ㅋㅋ']) : t;
+}
+// what fans say back when the idol says something
+const TOPICS = [
+  [/안녕|하이|hi|hello|왔어|왔다/i, ['안녕!!', '왔다ㅠㅠ', '{n} 안녕~~', '기다렸어', '하이하이', '{f} 출석!', '알림 보고 바로 왔어']],
+  [/밥|먹었|먹어|배고/, ['나 방금 먹었어!', '아직 안 먹었어ㅠ', '{n}는 뭐 먹었어?', '같이 먹자ㅋㅋ', '떡볶이 먹었어', '밥 꼭 챙겨 먹어', '나 라면ㅋㅋ']],
+  [/노래|불러|부를|들려/, ['헐 노래!!!', '라이브 미쳤다', '목소리 너무 좋아ㅠ', '한 소절 더!!', '소름 돋았어', '음원 찢었다', '귀 녹아']],
+  [/춤|댄스|춰|안무/, ['춤 보여줘!!', '안무 미쳤다', '직캠각', '다리 길어ㅠㅠ', '킬링파트 해줘', '선 미쳤다']],
+  [/랩/, ['랩 해줘!!', '발음 미쳤다', '속사포 가자', '래퍼 모먼트']],
+  [/사랑|좋아해/, ['나도 사랑해!!!', '사랑해 {n}아', '♥♥♥', '심장 아파ㅠㅠ', '{f}도 사랑해', '고백받았다']],
+  [/피곤|힘들|졸려|지쳐/, ['푹 쉬어ㅠㅠ', '무리하지 마', '우리가 있잖아', '고생했어 진짜', '오늘 일찍 자']],
+  [/고마|감사/, ['우리가 더 고마워', '고맙긴ㅠㅠ', '항상 고마워', '{n} 덕분에 살아']],
+  [/잘자|자야|끝|bye|빠이|갈게|들어가/i, ['벌써?? ㅠㅠ', '가지마ㅠㅠ', '잘자 {n}아', '좋은 꿈 꿔', '내일 또 와줘', '10분만 더ㅠㅠ']],
+  [/컴백|앨범|신곡|무대/, ['컴백 언제야??', '스포 해줘ㅠ', '앨범 사러 간다', '무대 기다릴게', '티저 언제 나와']],
+  [/날씨|추워|더워|비/, ['여기도 추워ㅠ', '따뜻하게 입어!', '감기 조심해', '여긴 비 와ㅠ']],
+  [/\?|뭐|어때|했어|해\?|있어/, ['나는 공부했어', '회사 다녀왔어ㅠ', '오늘 시험 봤어', '그냥 누워있었어ㅋㅋ', '{n} 생각했지', '알바 끝나고 왔어', '나 학교!', '덕질했지 뭐ㅋㅋ']]
+];
+const topicLines = t => { const hit = TOPICS.find(([re]) => re.test(t || '')); return hit ? hit[1] : null; };
+const POS_ASK = { 메인보컬: '노래 한 소절만ㅠㅠ', 리드보컬: '노래 불러줘!!', 서브보컬: '목소리 듣고 싶어', 메인댄서: '춤 한 번만!!', 리드댄서: '안무 보여줘ㅠ', 메인래퍼: '랩 해줘!!', 서브래퍼: '랩 한 소절만', 리더: '멤버들은 뭐해?', 막내: '우리 막내 귀여워ㅠㅠ', 비주얼: '얼굴 천재 맞네', 센터: '센터 클라스', 올라운더: '못하는 게 뭐야' };
+const LIVE_GEN = ['헐 라이브 켰다!!!', '왔다왔다ㅠㅠ', '오늘 너무 예쁘다', '목소리 듣고 싶었어ㅠ', '밥 먹었어??', '알림 보고 바로 뛰어옴', 'ㅋㅋㅋㅋ귀여워', 'hi from LA!! 💕', '오늘 컨디션 어때?', '사랑해 진짜로', '오늘 하루 고생했어', '{n}아 보고 싶었어', '{f} 여기 다 모였다', '화질 좋다', '손하트 해줘!!', '애교 한 번만ㅠ', '이름 불러줘ㅠㅠ', '나 오늘 생일인데ㅠ'];
+const CAM_GEN = ['오늘 머리 예쁘다', '옷 어디 거야??', '표정 왜케 귀여워', '조명 좋다', '뒤에 뭐야?ㅋㅋ', '오늘 메이크업 찰떡', '웃는 거 봐ㅠㅠ', '카메라 가까이 와줘', '눈 마주친 것 같아'];
+function fakeLive(n) {
+  const last = said[said.length - 1], fresh = last && last.t > Date.now() - 15000, topic = fresh && topicLines(last.text);
+  const pos = (S.profile?.positions || []).map(x => POS_ASK[x]).filter(Boolean);
+  return Array.from({ length: n }, () => {
+    const x = Math.random();
+    let t = topic && x < 0.7 ? rand(topic) : camStream && x < 0.35 ? rand(CAM_GEN) : pos.length && x < 0.45 ? rand(pos) : isBoy() && x < 0.52 ? rand(['오빠 사랑해', '오빠ㅠㅠ', '오빠 왔다']) : rand(LIVE_GEN);
+    return { nick: fakeNick(), text: deco(fill(t)) };
+  });
+}
+const DM_GEN = ['{n}아 오늘 하루도 고생했어!', '처음으로 메시지 보내봐… 떨린다ㅎㅎ', '시험 끝나고 제일 먼저 보러 왔어', '{f}는 항상 {n} 편이야', '오늘 날씨 추운데 따뜻하게 입어!!', '다음 컴백 언제야?? 기다릴게', '노래 들으면서 출근하는 중ㅎㅎ', '요즘 힘든 일 있었는데 {n} 덕분에 버텨', '콘서트 또 가고 싶다ㅠㅠ', '오늘 꿈에 {n} 나왔어ㅋㅋ', '밥 꼭 챙겨 먹어!!', '{n} 최애 음식 뭐야?', '무대 보고 입덕했어 책임져ㅠ', '오늘 생일인데 축하해줄 수 있어?', '{n} 보면서 나도 꿈이 생겼어'];
+const fakeDm = n => Array.from({ length: n }, () => ({ nick: fakeNick(), text: deco(fill(rand(DM_GEN))) }));
+function fakeReplies(text, rp) {
+  const topic = topicLines(text);
+  const out = rp ? [{ nick: rp.nick, text: deco(fill(rand(['헐 내 메시지에 답장해줬어ㅠㅠㅠ 진짜 고마워', '캡쳐했어 평생 간직할게ㅠㅠ', '미쳤다 {n}이 나한테 답장했어', '오늘 잠 다 잤다ㅠㅠㅠ']))) }] : [];
+  for (let i = 0; i < 5; i++) out.push({ nick: fakeNick(), text: deco(fill(rand(rp && i < 2 ? ['나도 답장해줘ㅠㅠ', '부럽다ㅠㅠ 나도ㅠ'] : topic && Math.random() < 0.6 ? topic : ['헐 메시지 왔다ㅠㅠ', '알림 보자마자 들어옴', '오늘도 고마워!!', '너무 좋다 진짜로', '나도 사랑해ㅠㅠ', '{n}아 보고 싶어']))) });
+  return out;
+}
+const CM_GEN = ['첫 댓글!!', '사진도 올려줘ㅠ', '{n} 오늘도 고마워', '완전 공감ㅋㅋ', '매일 이렇게 소식 줘ㅠ', 'so cute 💕', '헐 대박', '이런 글 너무 좋아', '{f} 출석!', '알림 설정해둔 보람이 있다', '오늘도 행복해', '{n} 글 보고 힘 났어'];
+const fakeComments = (post, n) => { const topic = topicLines(post.text); return Array.from({ length: n }, () => ({ nick: fakeNick(), text: deco(fill(topic && Math.random() < 0.5 ? rand(topic) : rand(CM_GEN))) })); };
 
 /* ---------- profile ---------- */
 const TYPES = ['걸그룹', '보이그룹', '여자 솔로', '남자 솔로'];
@@ -339,7 +392,7 @@ const syncType = () => { $('groupRow').hidden = isSolo(); };
 function openFans() {
   chips('cScale', 'scale', SCALES.map(x => x.name), 'radio', [SC().name]);
   chips('cHeat', 'heat', HEATS.map(x => x.name), 'radio', [HT().name]);
-  if (!premium) for (const id of ['scale3', 'heat3']) { const i = $(id); i.disabled = true; i.nextElementSibling.textContent += ' 🔒'; }
+  if (!premium && !TEST) for (const id of ['scale3', 'heat3']) { const i = $(id); i.disabled = true; i.nextElementSibling.textContent += ' 🔒'; }
   $('scaleInfo').textContent = SC().info; $('heatInfo').textContent = HT().info;
   $('fanDlg').showModal();
 }
@@ -440,7 +493,7 @@ ${style()}
 채팅 ${HT().batch}개를 만든다. 한 줄은 1~25자 정도로 짧게. JSON 배열만 답한다: [{"nick":"닉네임","text":"채팅"}]`;
   let opts;
   if (frame && imgOk && (camStream || seeNew || ++refills % 3 === 0)) { opts = { images: [await frame()] }; seeNew = false; }
-  const lines = await ask(prompt + (opts ? '\n첨부 이미지는 지금 방송 화면이다. 채팅 몇 개는 화면 속 아이돌의 모습(옷, 머리, 표정, 배경, 하는 행동)에 구체적으로 반응한다.' : ''), () => fbLines(8, LIVE_FB), opts);
+  const lines = await ask(prompt + (opts ? '\n첨부 이미지는 지금 방송 화면이다. 채팅 몇 개는 화면 속 아이돌의 모습(옷, 머리, 표정, 배경, 하는 행동)에 구체적으로 반응한다.' : ''), () => fakeLive(HT().batch), opts);
   queue.push(...lines.filter(l => l && l.text).map(l => ({ nick: String(l.nick || rand(NICKS)).slice(0, 20), text: String(l.text).slice(0, 80) })));
   fetching = false;
 }
@@ -454,14 +507,14 @@ async function pump() {
 async function startLive() {
   if (!S.profile) return openSetup();
   if (live) return;
-  if (!premium && usedSecs() >= FREE_LIVE_SECS) { $('camErr').textContent = '오늘 무료 라이브 10분을 다 썼어요. 내일 다시 방송하거나 구독 코드를 넣어주세요.'; return; }
+  if (!premium && !TEST && usedSecs() >= FREE_LIVE_SECS) { $('camErr').textContent = '오늘 무료 라이브 10분을 다 썼어요. 내일 다시 방송하거나 구독 코드를 넣어주세요.'; return; }
   $('goBtn').disabled = true; await camOn(); $('goBtn').disabled = false;
   micStart();
   live = true; startAt = Date.now(); viewers = Math.round(SC().min * (0.6 + Math.random() * 0.6)); hearts = 0; queue = []; said = []; history = []; $('chat').textContent = '';
   $('offBox').hidden = true; $('endBtn').hidden = false; $('lvBadge').textContent = 'LIVE'; $('lvBadge').classList.add('live');
   loops.push(setInterval(() => { viewers = Math.min(SC().max, Math.max(Math.round(SC().min * 0.5), Math.round(viewers * (1 + (0.01 + Math.random() * 0.04) * HT().f) + (Math.random() - 0.35) * SC().min * 0.05))); $('lvViewers').textContent = '👁 ' + viewers.toLocaleString(); }, 2500));
   loops.push(setInterval(() => {
-    if (premium) return; addSecs(5);
+    if (premium || TEST) return; addSecs(5);
     const left = FREE_LIVE_SECS - usedSecs();
     if (left <= 60 && left > 55) chatLine('ONSTAGE', '무료 라이브가 1분 남았어요', false);
     if (left <= 0) { endLive(); $('camErr').textContent = '오늘 무료 라이브 10분을 다 썼어요. 내일 다시 만나요!'; }
@@ -490,7 +543,7 @@ $('stage').addEventListener('click', e => { if (live && !e.target.closest('butto
 let frame = null, imgOk = false, seeNew = false, refills = 0, camStream = null, camVid = null;
 async function camOn() {
   $('camErr').textContent = '';
-  if (!premium) { $('camErr').textContent = '📷 실시간 카메라 라이브는 구독 전용이에요. 지금은 무대 화면으로 방송해요. 프로필 화면의 「구독 코드」에서 코드를 넣으면 카메라가 켜져요.'; return; }
+  if (!premium && !TEST) { $('camErr').textContent = '📷 실시간 카메라 라이브는 구독 전용이에요. 지금은 무대 화면으로 방송해요. 프로필 화면의 「구독 코드」에서 코드를 넣으면 카메라가 켜져요.'; return; }
   if (!navigator.mediaDevices?.getUserMedia) { $('camErr').textContent = '이 브라우저는 카메라를 지원하지 않아요. https 주소에서 최신 Chrome이나 Safari로 열어주세요.'; return; }
   try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false }); }
   catch (e) { $('camErr').textContent = '카메라를 켤 수 없어요. 주소창 옆에서 카메라 권한을 허용해 주세요. (' + e.name + ')'; return; }
@@ -579,7 +632,7 @@ ${mine ? `아이돌이 최근 구독자들에게 보낸 메시지: ${mine}. 일�
 ${regulars() ? `가끔(0~1개) 이미 메시지를 보낸 단골 팬이 또 보낸다: ${regulars()}` : ''}
 ${style()}
 메시지 ${n}개. 각각 다른 팬, 1~3문장. 응원, 일상, 고민, 질문, 공연 후기 등 다양하게. JSON 배열만: [{"nick":"닉네임","text":"메시지"}]`;
-  const items = await ask(prompt, () => fbLines(n, DM_FB));
+  const items = await ask(prompt, () => fakeDm(n));
   dmQ.push(...items.slice(0, n)); dmFetching = false;
 }
 function dmTick() {
@@ -603,7 +656,7 @@ ${rp ? `이건 팬 "${rp.nick}"의 메시지 "${rp.text}"에 대한 답장이고
 ${style()}
 구독자들이 보내는 메시지 7개, 각 1~2문장. JSON 배열만: [{"nick":"닉네임","text":"메시지"}]`;
   await sleep(700);
-  const out = await ask(prompt, () => (rp ? [{ nick: rp.nick, text: '헐 내 메시지에 답장해줬어ㅠㅠㅠ 진짜 고마워' }] : []).concat(fbLines(5, ['헐 메시지 왔다ㅠㅠ', '오늘도 고마워!!', '알림 보자마자 들어옴ㅋㅋ', '너무 좋다 진짜로', '나도 사랑해ㅠㅠ'])));
+  const out = await ask(prompt, () => fakeReplies(text, rp));
   dmBusy = false;
   await addFanMsgs(out.slice(0, 8), true);
 });
@@ -644,7 +697,7 @@ async function moreComments(post, n) {
   const prompt = `너는 팬 소통 앱에서 ${who()}가 올린 글에 달리는 팬 댓글을 만든다. 글: "${post.text}"
 ${seen ? `이미 달린 댓글(겹치지 않게, 가끔은 이 댓글들에 이어서 말해도 됨): ${seen}` : '아직 댓글이 없다. 첫 댓글 경쟁도 있다.'}
 글 내용에 구체적으로 반응한다. ${style()} 댓글 ${n}개, 각 1~2문장. JSON 배열만: [{"nick":"닉네임","text":"댓글"}]`;
-  const cs = await ask(prompt, () => fbLines(n, CM_FB));
+  const cs = await ask(prompt, () => fakeComments(post, n));
   (feedQ[post.id] ||= []).push(...cs.slice(0, n));
   feedFetching[post.id] = false;
 }
@@ -694,7 +747,7 @@ function start(d) {
 }
 window.claude?.hot?.snapshot?.(() => S);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-function renderPlan() { note(); $('keyBtn').textContent = premium ? '구독 중 ✓' : '구독 코드'; }
+function renderPlan() { note(); $('keyBtn').hidden = TEST; $('keyBtn').textContent = premium ? '구독 중 ✓' : '구독 코드'; }
 $('keyBtn').addEventListener('click', () => { $('setup').close(); $('fCode').value = code; $('codeErr').textContent = ''; $('codeDlg').showModal(); });
 $('codeClose').addEventListener('click', () => $('codeDlg').close());
 $('codeForm').addEventListener('submit', async e => {
