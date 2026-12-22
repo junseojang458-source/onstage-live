@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ONSTAGE LIVE</title>
+<meta name="description" content="내가 아이돌이 되는 체험 앱. 라이브 방송, DM, 피드에서 팬들이 실시간으로 반응해요.">
+<meta name="theme-color" content="#0f0f11">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -128,6 +133,10 @@ legend small{font-weight:400;color:var(--mute)}
 #rsAll{border-color:#e5484d;color:#e5484d}
 [hidden]{display:none!important}
 .dg input{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;font-weight:400}
+.chat p:not(.mine),.fm .b,.cm>div{cursor:pointer}
+.legal{display:flex;justify-content:center;gap:14px;font-size:13px}
+.legal a{color:var(--mute)}
+#rpQuote{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
 .note{font-size:13px;color:var(--mute);text-align:center;padding:6px 16px}
 </style>
 </head>
@@ -232,6 +241,20 @@ legend small{font-weight:400;color:var(--mute)}
     <button class="ghost" type="button" id="keyBtn">구독 코드</button>
     <button class="ghost" type="button" id="fanBtn2">팬 수·화력 설정</button>
     <button class="ghost" type="button" id="resetBtn" hidden>초기화</button>
+    <div class="legal"><a href="privacy.html" target="_blank">개인정보처리방침</a><a href="terms.html" target="_blank">이용약관</a><a href="#" id="howReport">신고 방법</a></div>
+  </form>
+</dialog>
+
+<dialog id="reportDlg">
+  <form class="dg" id="reportForm">
+    <h2 style="font-size:26px">팬 메시지 신고</h2>
+    <p>팬 반응은 실제 사람이 아니라 앱이 자동으로 만든 글이에요. 불쾌하거나 부적절하면 신고해 주세요. 신고한 글은 바로 사라져요.</p>
+    <div id="rpQuote"></div>
+    <fieldset><legend>신고 이유</legend><div class="chips" id="cReason"></div></fieldset>
+    <label>자세한 내용 <small style="font-weight:400;color:var(--mute)">(선택)</small><input id="rpMore" maxlength="300" autocomplete="off"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="rpSend" checked style="width:20px;height:20px;min-height:0">개발자에게도 보내기 <small style="font-weight:400;color:var(--mute)">(GitHub 창이 열려요)</small></label>
+    <button class="go">신고하기</button>
+    <button class="ghost" type="button" id="rpClose">취소</button>
   </form>
 </dialog>
 
@@ -745,6 +768,41 @@ function start(d) {
   applyAccent(); renderProfile(); renderDm(); renderPosts(); note();
   if (!S.profile) openSetup();
 }
+/* ---------- report (AI-generated content) ---------- */
+const REPORT_URL = 'https://github.com/junseojang458-source/onstage-live/issues/new';
+const REASONS = ['성적인 내용', '혐오·차별', '괴롭힘·욕설', '폭력·위험', '개인정보', '기타'];
+$('cReason').innerHTML = REASONS.map((r, i) => `<label><input type="radio" name="reason" value="${esc(r)}"${i ? '' : ' checked'}><span>${esc(r)}</span></label>`).join('');
+let rpTarget = null;
+function openReport(t) { rpTarget = t; $('rpQuote').textContent = `${t.nick}: ${t.text}`; $('rpMore').value = ''; $('reportDlg').showModal(); }
+$('chat').addEventListener('click', e => {
+  const p = e.target.closest('p'); if (!p || p.classList.contains('mine')) return;
+  const nick = p.querySelector('b')?.textContent || ''; openReport({ kind: '라이브 채팅', nick, text: p.textContent.slice(nick.length), el: p });
+});
+$('msgs').addEventListener('click', e => {
+  const b = e.target.closest('.fm .b'); if (!b) return;
+  const id = b.parentElement.querySelector('.rp')?.dataset.id, m = S.dm.items.find(x => x.id === id);
+  if (m) openReport({ kind: 'DM', nick: m.nick, text: m.text, dm: id });
+});
+$('posts').addEventListener('click', e => {
+  const d = e.target.closest('.cm>div'); if (!d) return;
+  const nick = d.querySelector('b')?.textContent || '', text = d.textContent.slice(nick.length);
+  const post = S.posts.find(x => x.comments.some(c => c.nick === nick && c.text === text));
+  if (post) openReport({ kind: '피드 댓글', nick, text, post });
+});
+$('rpClose').addEventListener('click', () => $('reportDlg').close());
+$('reportForm').addEventListener('submit', e => {
+  e.preventDefault(); const t = rpTarget; if (!t) return;
+  const reason = new FormData($('reportForm')).get('reason') || '기타', more = $('rpMore').value.trim();
+  if (t.el) t.el.remove();
+  if (t.dm) { S.dm.items = S.dm.items.filter(x => x.id !== t.dm); renderDm(); }
+  if (t.post) { t.post.comments = t.post.comments.filter(c => !(c.nick === t.nick && c.text === t.text)); renderPosts(); }
+  save(); $('reportDlg').close();
+  const body = `종류: ${t.kind}\n이유: ${reason}\n내용: ${t.nick}: ${t.text}${more ? `\n설명: ${more}` : ''}\n\n(개인정보는 적지 말아 주세요)`;
+  if ($('rpSend').checked) window.open(`${REPORT_URL}?labels=report&title=${encodeURIComponent('[신고] ' + reason)}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
+});
+$('howReport').addEventListener('click', e => { e.preventDefault(); alert('라이브 채팅, DM, 피드 댓글에서 팬 메시지를 누르면 신고할 수 있어요. 신고한 글은 바로 사라지고, 개발자에게 내용이 전달돼요.'); });
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+
 window.claude?.hot?.snapshot?.(() => S);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 function renderPlan() { note(); $('keyBtn').hidden = TEST; $('keyBtn').textContent = premium ? '구독 중 ✓' : '구독 코드'; }

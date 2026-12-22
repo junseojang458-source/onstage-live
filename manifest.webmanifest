@@ -1,0 +1,19 @@
+{
+  "id": "/onstage-live/",
+  "name": "ONSTAGE - 아이돌 체험",
+  "short_name": "ONSTAGE",
+  "description": "내가 아이돌이 되는 체험 앱. 라이브 방송, DM, 피드에서 팬들이 실시간으로 반응해요.",
+  "lang": "ko",
+  "start_url": "/onstage-live/",
+  "scope": "/onstage-live/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0f11",
+  "theme_color": "#0f0f11",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
