@@ -1,0 +1,31 @@
+plugins { id "com.android.application" }
+
+def siteHost = "junseojang458-source.github.io"
+def startUrl = "https://junseojang458-source.github.io/onstage-live/"
+
+android {
+    namespace "io.github.junseojang458source.onstage"
+    compileSdk 36
+    defaultConfig {
+        applicationId "io.github.junseojang458source.onstage"
+        minSdk 23
+        targetSdk 36
+        // Raise versionCode by 1 for every upload to Play.
+        versionCode 1
+        versionName "1.0.0"
+        manifestPlaceholders = [siteHost: siteHost, startUrl: startUrl]
+        resValue "string", "asset_statements",
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${siteHost}\\\"}}]"
+    }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}
