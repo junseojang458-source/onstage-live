@@ -21,31 +21,18 @@
 2. 신분증 인증을 해요. 며칠 걸릴 수 있어요.
 3. **개인 계정이면** 정식 출시 전에 **테스터 12명이 14일 동안** 비공개 테스트를 해야 해요. 친구 12명의 구글 계정 이메일을 미리 모아 두세요.
 
-## 2단계 · 앱 파일(.aab) 만들기 (직접, 10분)
+## 2단계 · 앱 파일(.aab) ✅ 완료
 
-1. https://www.pwabuilder.com 에 들어가서 주소 `https://junseojang458-source.github.io/onstage-live/` 를 넣고 **Start**.
-2. **Package for stores → Android → Generate Package**.
-3. 설정:
-   - Package ID: `io.github.junseojang458source.onstage` (한 번 정하면 못 바꿔요)
-   - App name: `ONSTAGE - 아이돌 체험`, Short name: `ONSTAGE`
-   - Signing key: **Create new** 그대로
-4. 받은 zip 파일 안에:
-   - `*.aab` → 플레이 콘솔에 올리는 파일
-   - `signing.keystore`, `signing-key-info.txt` → **업데이트할 때 꼭 필요해요. 잃어버리면 앱을 더 이상 업데이트할 수 없어요.** 안전한 곳에 백업하고, GitHub에는 절대 올리지 마세요.
-   - `assetlinks.json` → 3단계에서 사용
+- `android/` 폴더의 안드로이드 앱을 GitHub Actions("Android app")가 빌드해요. 서명 전 파일은 `android-build` 릴리스에 올라가요.
+- 패키지 이름: `io.github.junseojang458source.onstage`
+- 서명된 첫 버전 `onstage-1.0.0.aab`, 서명 키 `onstage-upload.keystore`, 비밀번호 파일 `onstage-upload-key-info.txt` 는 채팅으로 전달했어요.
+  - **키 파일과 비밀번호는 여러 곳에 백업하고, GitHub나 채팅에는 절대 올리지 마세요.** 잃어버리면 플레이 콘솔 고객센터에 업로드 키 재설정을 요청해야 해요.
+- 다음 버전을 올릴 때: `android/app/build.gradle` 의 `versionCode` 를 1 올리고 빌드한 뒤, 같은 키로 서명해요 (Claude에게 부탁하면 돼요. 그때 키 파일이 필요해요).
 
 ## 3단계 · 주소창 없애기 (assetlinks.json)
 
-앱 위에 브라우저 주소창이 안 보이게 하려면, 사이트 **맨 위 주소**에 `assetlinks.json` 파일이 있어야 해요:
-`https://junseojang458-source.github.io/.well-known/assetlinks.json`
-
-지금 사이트는 `/onstage-live/` 아래에 있어서 이 위치에 파일을 둘 수 없어요. 그래서:
-
-1. ✅ **`junseojang458-source.github.io`** 저장소를 만들었고, 빈 `.well-known/assetlinks.json` 이 이미 올라가 있어요.
-2. PWABuilder가 준 `assetlinks.json` 내용을 Claude에게 알려 주면 그 파일에 채워 넣어 드려요. (이 파일에는 비밀 정보가 없어요. keystore 파일과 비밀번호는 절대 보내지 마세요.)
-3. 플레이 콘솔에 앱을 올린 뒤, **설정 → 앱 서명**에 나오는 "앱 서명 키 SHA-256 인증서 지문"도 assetlinks.json에 추가해야 해요 (구글이 서명을 다시 하기 때문). 이 값도 알려 주면 넣어 드려요.
-
-이 단계를 안 해도 앱은 동작하지만 위에 주소창이 보여요.
+- ✅ `https://junseojang458-source.github.io/.well-known/assetlinks.json` 에 업로드 키 지문을 넣었어요.
+- 플레이 콘솔에 앱을 올린 뒤 **설정 → 앱 무결성 → 앱 서명**의 "앱 서명 키 인증서 SHA-256 지문"을 Claude에게 알려 주면 그 값도 추가해요. (구글이 앱을 다시 서명하기 때문에 이게 있어야 스토어에서 받은 앱에 주소창이 안 보여요. 이 지문은 비밀이 아니에요.)
 
 ## 4단계 · 플레이 콘솔에 앱 만들기
 
