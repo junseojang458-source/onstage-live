@@ -3,6 +3,8 @@ on:
   push:
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,3 +20,9 @@ jobs:
         with:
           name: onstage-unsigned-aab
           path: android/app/build/outputs/bundle/release/*.aab
+      - name: Publish unsigned bundle to the android-build release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab onstage-unsigned.aab
+          gh release view android-build >/dev/null 2>&1 || gh release create android-build --prerelease --title "Android build (unsigned)" --notes "서명 전 앱 파일이에요. 그대로는 플레이스토어에 올릴 수 없어요."
+          gh release upload android-build onstage-unsigned.aab --clobber
