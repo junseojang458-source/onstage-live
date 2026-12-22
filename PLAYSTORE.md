@@ -41,8 +41,8 @@
 
 지금 사이트는 `/onstage-live/` 아래에 있어서 이 위치에 파일을 둘 수 없어요. 그래서:
 
-1. GitHub에 **`junseojang458-source.github.io`** 라는 이름으로 공개 저장소를 하나 더 만들어요.
-2. PWABuilder가 준 `assetlinks.json` 내용을 Claude에게 알려 주면 그 저장소의 `.well-known/assetlinks.json` 에 올려 드려요. (이 파일에는 비밀 정보가 없어요. keystore 파일과 비밀번호는 절대 보내지 마세요.)
+1. ✅ **`junseojang458-source.github.io`** 저장소를 만들었고, 빈 `.well-known/assetlinks.json` 이 이미 올라가 있어요.
+2. PWABuilder가 준 `assetlinks.json` 내용을 Claude에게 알려 주면 그 파일에 채워 넣어 드려요. (이 파일에는 비밀 정보가 없어요. keystore 파일과 비밀번호는 절대 보내지 마세요.)
 3. 플레이 콘솔에 앱을 올린 뒤, **설정 → 앱 서명**에 나오는 "앱 서명 키 SHA-256 인증서 지문"도 assetlinks.json에 추가해야 해요 (구글이 서명을 다시 하기 때문). 이 값도 알려 주면 넣어 드려요.
 
 이 단계를 안 해도 앱은 동작하지만 위에 주소창이 보여요.
